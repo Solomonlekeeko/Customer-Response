@@ -1,7 +1,6 @@
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthenticatedTemplate, UnauthenticatedTemplate, useMsal } from '@azure/msal-react';
-import { InteractionStatus } from '@azure/msal-browser';
-import { Center, Spinner } from '@chakra-ui/react';
+import { Center, Spinner, Box, Text, Button } from '@chakra-ui/react';
 
 import AppLayout from './components/Layout/AppLayout';
 import Dashboard from './pages/Dashboard';
@@ -11,6 +10,7 @@ import ByDistrict from './pages/ByDistrict';
 import Complaints from './pages/Complaints';
 import MonthlyReport from './pages/MonthlyReport';
 import SignIn from './pages/SignIn';
+import { useAuth } from './utils/AuthContext';
 
 /* ------------------------------------------------------------------ */
 /*  Guards                                                             */
@@ -19,14 +19,24 @@ import SignIn from './pages/SignIn';
 /**
  * RootGuard: Handles protected layout.
  * If logged out, redirects to /login.
+ * If logged in but not authorized, shows permission error and auto-logs out.
  */
 const RootGuard = () => {
-  const { inProgress } = useMsal();
+  const { isLoading, isAuthenticated, isAuthorized, logout } = useAuth();
   
   // Detect if we are in an MSAL popup window
   const isPopup = typeof window !== 'undefined' && !!window.opener && window.opener !== window;
 
-  if (inProgress !== InteractionStatus.None || isPopup) {
+  useEffect(() => {
+    if (isAuthenticated && !isAuthorized && !isLoading && !isPopup) {
+      const timer = setTimeout(() => {
+        logout();
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [isAuthenticated, isAuthorized, isLoading, isPopup, logout]);
+
+  if (isLoading || isPopup) {
     return (
       <Center minH="100vh" bg="#0D1F4C">
         <Spinner size="lg" color="white" thickness="3px" />
@@ -34,16 +44,34 @@ const RootGuard = () => {
     );
   }
 
-  return (
-    <>
-      <AuthenticatedTemplate>
-        <AppLayout />
-      </AuthenticatedTemplate>
-      <UnauthenticatedTemplate>
-        <Navigate to="/login" replace />
-      </UnauthenticatedTemplate>
-    </>
-  );
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!isAuthorized) {
+    return (
+      <Center minH="100vh" bg="#0D1F4C" p={4} textAlign="center" flexDirection="column">
+        <Box color="white" maxW="lg">
+          <Text fontSize="24px" fontWeight="700" mb={4}>
+            Unauthorized Access
+          </Text>
+          <Text fontSize="16px" mb={6}>
+            You don't have permission to use this app. You will be redirected to the login screen in 3 seconds.
+          </Text>
+          <Spinner size="md" color="whiteAlpha.600" mb={4} />
+          <Button 
+            colorScheme="whiteAlpha" 
+            variant="outline" 
+            onClick={() => logout()}
+          >
+            Logout Now
+          </Button>
+        </Box>
+      </Center>
+    );
+  }
+
+  return <AppLayout />;
 };
 
 /**
@@ -51,9 +79,9 @@ const RootGuard = () => {
  * If already logged in, redirects to dashboard.
  */
 const SignInGuard = () => {
-  const { inProgress } = useMsal();
+  const { isLoading, isAuthenticated } = useAuth();
 
-  if (inProgress !== InteractionStatus.None) {
+  if (isLoading) {
     return (
       <Center minH="100vh" bg="#0D1F4C">
         <Spinner size="lg" color="white" thickness="3px" />
@@ -61,16 +89,11 @@ const SignInGuard = () => {
     );
   }
 
-  return (
-    <>
-      <UnauthenticatedTemplate>
-        <SignIn />
-      </UnauthenticatedTemplate>
-      <AuthenticatedTemplate>
-        <Navigate to="/dashboard" replace />
-      </AuthenticatedTemplate>
-    </>
-  );
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <SignIn />;
 };
 
 /* ------------------------------------------------------------------ */
@@ -90,7 +113,6 @@ function App() {
           <Route path="by-district" element={<ByDistrict />} />
           <Route path="complaints" element={<Complaints />} />
           <Route path="monthly" element={<MonthlyReport />} />
-
         </Route>
 
         {/* Public Area */}

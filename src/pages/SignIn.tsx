@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Button,
@@ -15,7 +15,6 @@ import {
 import { keyframes } from '@emotion/react';
 import { useAuth } from '../utils/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
 
 /* ------------------------------------------------------------------ */
 /*  Constants & animations                                             */
@@ -23,10 +22,16 @@ import { useEffect } from 'react';
 
 const NAVY = '#0D1F4C';
 const NAVY_LIGHT = '#162D6B';
+const ACCENT_BLUE = '#638CFF';
 
 const float = keyframes`
   0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-12px) rotate(1deg); }
+  50% { transform: translateY(-18px) rotate(2deg); }
+`;
+
+const floatReverse = keyframes`
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(14px) rotate(-1.5deg); }
 `;
 
 const shimmer = keyframes`
@@ -35,8 +40,23 @@ const shimmer = keyframes`
 `;
 
 const fadeUp = keyframes`
-  from { opacity: 0; transform: translateY(18px); }
+  from { opacity: 0; transform: translateY(24px); }
   to { opacity: 1; transform: translateY(0); }
+`;
+
+const pulse = keyframes`
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.05); }
+`;
+
+const rotateOrb = keyframes`
+  0% { transform: translate(-50%, -50%) rotate(0deg); }
+  100% { transform: translate(-50%, -50%) rotate(360deg); }
+`;
+
+const breathe = keyframes`
+  0%, 100% { box-shadow: 0 0 60px 20px rgba(99, 140, 255, 0.08); }
+  50% { box-shadow: 0 0 100px 40px rgba(99, 140, 255, 0.15); }
 `;
 
 /* ------------------------------------------------------------------ */
@@ -44,52 +64,77 @@ const fadeUp = keyframes`
 /* ------------------------------------------------------------------ */
 
 const MicrosoftIcon: React.FC = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" style={{ flexShrink: 0 }}>
-    <rect x="0" y="0" width="8.2" height="8.2" fill="#f25022" />
-    <rect x="9" y="0" width="8.2" height="8.2" fill="#7fba00" />
-    <rect x="0" y="9" width="8.2" height="8.2" fill="#00a4ef" />
-    <rect x="9" y="9" width="8.2" height="8.2" fill="#ffb900" />
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" style={{ flexShrink: 0 }}>
+    <rect x="0" y="0" width="9" height="9" fill="#f25022" rx="1" />
+    <rect x="10.5" y="0" width="9" height="9" fill="#7fba00" rx="1" />
+    <rect x="0" y="10.5" width="9" height="9" fill="#00a4ef" rx="1" />
+    <rect x="10.5" y="10.5" width="9" height="9" fill="#ffb900" rx="1" />
   </svg>
 );
 
-const CardIcon: React.FC<{ size?: number; opacity?: number }> = ({
-  size = 44,
-  opacity = 1,
-}) => (
-  <svg width={size} height={size} viewBox="0 0 44 44" fill="none" opacity={opacity}>
-    <rect x="4" y="8" width="36" height="28" rx="4" stroke="white" strokeWidth="1.5" />
-    <circle cx="16" cy="20" r="4" stroke="white" strokeWidth="1.2" />
-    <line x1="26" y1="17" x2="36" y2="17" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
-    <line x1="26" y1="22" x2="33" y2="22" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
-    <line x1="10" y1="30" x2="34" y2="30" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
+const ShieldIcon: React.FC = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+    <path
+      d="M7 1L2.5 3.2V6.5C2.5 9.6 4.5 12.4 7 13C9.5 12.4 11.5 9.6 11.5 6.5V3.2L7 1Z"
+      stroke="rgba(255,255,255,0.5)"
+      strokeWidth="1"
+      strokeLinejoin="round"
+    />
+    <path d="M5 7L6.2 8.2L9 5.5" stroke="rgba(255,255,255,0.5)" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
-const QRIcon: React.FC<{ size?: number; opacity?: number }> = ({
-  size = 36,
-  opacity = 1,
-}) => (
-  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" opacity={opacity}>
-    <rect x="4" y="4" width="10" height="10" rx="2" stroke="white" strokeWidth="1.2" />
-    <rect x="22" y="4" width="10" height="10" rx="2" stroke="white" strokeWidth="1.2" />
-    <rect x="4" y="22" width="10" height="10" rx="2" stroke="white" strokeWidth="1.2" />
-    <rect x="7" y="7" width="4" height="4" rx="1" fill="white" />
-    <rect x="25" y="7" width="4" height="4" rx="1" fill="white" />
-    <rect x="7" y="25" width="4" height="4" rx="1" fill="white" />
-    <rect x="22" y="22" width="3" height="3" fill="white" />
-    <rect x="28" y="22" width="4" height="3" fill="white" />
-    <rect x="22" y="28" width="3" height="4" fill="white" />
-    <rect x="28" y="29" width="4" height="3" fill="white" />
+const ChartIcon: React.FC<{ size?: number; opacity?: number }> = ({ size = 20, opacity = 1 }) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" opacity={opacity}>
+    <rect x="2" y="10" width="3" height="8" rx="1" fill="white" fillOpacity="0.6" />
+    <rect x="7" y="6" width="3" height="12" rx="1" fill="white" fillOpacity="0.8" />
+    <rect x="12" y="2" width="3" height="16" rx="1" fill="white" />
+    <line x1="1" y1="18.5" x2="19" y2="18.5" stroke="white" strokeWidth="0.5" strokeOpacity="0.4" />
   </svg>
 );
 
-const BusinessCardLogo: React.FC<{ size?: number; color?: string }> = ({ size = 20, color = "white" }) => (
-  <svg width={size} height={size} viewBox="0 0 14 14" fill="none">
-    <rect x="1" y="1" width="5" height="5" rx="1.5" fill={color} />
-    <rect x="8" y="1" width="5" height="5" rx="1.5" fill={color} />
-    <rect x="1" y="8" width="5" height="5" rx="1.5" fill={color} />
-    <rect x="8" y="8" width="5" height="5" rx="1.5" fill={color} opacity={0.3} />
+const GridDotsIcon: React.FC<{ size?: number; opacity?: number }> = ({ size = 18, opacity = 1 }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18" fill="none" opacity={opacity}>
+    <circle cx="3" cy="3" r="1.5" fill="white" />
+    <circle cx="9" cy="3" r="1.5" fill="white" />
+    <circle cx="15" cy="3" r="1.5" fill="white" />
+    <circle cx="3" cy="9" r="1.5" fill="white" />
+    <circle cx="9" cy="9" r="1.5" fill="white" />
+    <circle cx="15" cy="9" r="1.5" fill="white" />
+    <circle cx="3" cy="15" r="1.5" fill="white" />
+    <circle cx="9" cy="15" r="1.5" fill="white" />
+    <circle cx="15" cy="15" r="1.5" fill="white" />
   </svg>
+);
+
+const StarIcon: React.FC<{ size?: number; opacity?: number }> = ({ size = 16, opacity = 1 }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" opacity={opacity}>
+    <path d="M8 2L10 6L14 6.5L11 9.5L12 14L8 12L4 14L5 9.5L2 6.5L6 6L8 2Z" stroke="white" strokeWidth="1.2" strokeLinejoin="round" />
+  </svg>
+);
+
+/* ------------------------------------------------------------------ */
+/*  Floating particle component                                        */
+/* ------------------------------------------------------------------ */
+
+const FloatingParticle: React.FC<{
+  top: string;
+  left: string;
+  size: string;
+  delay: string;
+  duration: string;
+}> = ({ top, left, size, delay, duration }) => (
+  <Box
+    position="absolute"
+    top={top}
+    left={left}
+    w={size}
+    h={size}
+    borderRadius="full"
+    bg={`rgba(99, 140, 255, 0.15)`}
+    animation={`${pulse} ${duration} ${delay} infinite`}
+    pointerEvents="none"
+  />
 );
 
 /* ------------------------------------------------------------------ */
@@ -104,16 +149,22 @@ const FeaturePill: React.FC<{ icon: React.ReactNode; label: string; delay: strin
   <HStack
     spacing={2.5}
     bg="whiteAlpha.100"
-    backdropFilter="blur(12px)"
+    backdropFilter="blur(16px)"
     border="1px solid"
-    borderColor="whiteAlpha.150"
+    borderColor="whiteAlpha.200"
     borderRadius="full"
     px={4}
-    py={2}
+    py={2.5}
     animation={`${fadeUp} 0.6s ${delay} both`}
+    transition="all 0.3s ease"
+    _hover={{
+      bg: 'whiteAlpha.200',
+      borderColor: 'whiteAlpha.300',
+      transform: 'translateY(-2px)',
+    }}
   >
     {icon}
-    <Text fontSize="12px" fontWeight={500} color="whiteAlpha.900" letterSpacing="0.02em">
+    <Text fontSize="12px" fontWeight={500} color="whiteAlpha.900" letterSpacing="0.03em">
       {label}
     </Text>
   </HStack>
@@ -128,12 +179,18 @@ const SignIn: React.FC = () => {
   const { login, user, isAuthenticated, isLoading } = useAuth();
   const toast = useToast();
   const [signingIn, setSigningIn] = useState(false);
+  const [time, setTime] = useState(new Date());
 
   useEffect(() => {
     if (isAuthenticated && user) {
       navigate('/');
     }
   }, [isAuthenticated, user, navigate]);
+
+  useEffect(() => {
+    const interval = setInterval(() => setTime(new Date()), 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleLogin = async () => {
     setSigningIn(true);
@@ -170,23 +227,30 @@ const SignIn: React.FC = () => {
     );
   }
 
+  const greeting = (() => {
+    const h = time.getHours();
+    if (h < 12) return 'Good Morning';
+    if (h < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  })();
+
   return (
     <Flex
       h="100vh"
       direction={{ base: 'column', lg: 'row' }}
-      fontFamily="'DM Sans', sans-serif"
+      fontFamily="'Inter', 'DM Sans', -apple-system, sans-serif"
       overflow="hidden"
     >
       {/* ============================================================= */}
       {/*  LEFT  — Immersive brand panel                                 */}
       {/* ============================================================= */}
       <Box
-        flex={{ base: 'none', lg: 1.15 }}
-        h={{ base: '320px', lg: 'auto' }}
+        flex={{ base: 'none', lg: 1.2 }}
+        h={{ base: '280px', lg: 'auto' }}
         bg={NAVY}
         position="relative"
         overflow="hidden"
-        display={{ base: 'none', lg: 'flex' }}
+        display="flex"
         flexDirection="column"
         justifyContent="space-between"
       >
@@ -197,58 +261,79 @@ const SignIn: React.FC = () => {
           bgImage="url('/login-bg.png')"
           bgSize="cover"
           bgPosition="center"
-          opacity={0.4}
+          opacity={0.3}
         />
 
-        {/* Gradient overlay */}
+        {/* Gradient overlay — deeper, richer */}
         <Box
           position="absolute"
           inset={0}
-          bgGradient={`linear(135deg, ${NAVY} 0%, ${NAVY_LIGHT} 40%, #1A3580 100%)`}
-          opacity={0.92}
+          bgGradient={`linear(145deg, ${NAVY} 0%, ${NAVY_LIGHT} 35%, #1A3580 65%, #0F2555 100%)`}
+          opacity={0.94}
         />
 
-        {/* Decorative grid pattern */}
+        {/* Animated grid pattern */}
         <Box
           position="absolute"
           inset={0}
-          opacity={0.03}
-          backgroundImage="linear-gradient(rgba(255,255,255,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.3) 1px, transparent 1px)"
-          backgroundSize="48px 48px"
+          opacity={0.035}
+          backgroundImage="linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)"
+          backgroundSize="56px 56px"
           pointerEvents="none"
         />
 
-        {/* Floating decorative elements */}
+        {/* Floating particles */}
+        <FloatingParticle top="15%" left="75%" size="6px" delay="0s" duration="4s" />
+        <FloatingParticle top="35%" left="85%" size="4px" delay="1s" duration="5s" />
+        <FloatingParticle top="60%" left="20%" size="5px" delay="2s" duration="6s" />
+        <FloatingParticle top="80%" left="65%" size="3px" delay="0.5s" duration="4.5s" />
+        <FloatingParticle top="25%" left="40%" size="4px" delay="1.5s" duration="5.5s" />
+        <FloatingParticle top="70%" left="45%" size="5px" delay="3s" duration="7s" />
+
+        {/* Large decorative elements */}
         <Box
           position="absolute"
-          top="12%"
-          right="10%"
-          animation={`${float} 7s ease-in-out infinite`}
-          opacity={0.12}
-        >
-          <CardIcon size={160} />
-        </Box>
-        <Box
-          position="absolute"
-          bottom="18%"
-          left="8%"
-          animation={`${float} 9s ease-in-out infinite 1s`}
+          top="10%"
+          right="8%"
+          animation={`${float} 8s ease-in-out infinite`}
           opacity={0.08}
         >
-          <QRIcon size={120} />
+          <ChartIcon size={180} />
         </Box>
-
-        {/* Glowing orb */}
         <Box
           position="absolute"
-          top="25%"
+          bottom="15%"
+          left="6%"
+          animation={`${floatReverse} 10s ease-in-out infinite 1.5s`}
+          opacity={0.06}
+        >
+          <GridDotsIcon size={140} />
+        </Box>
+
+        {/* Rotating gradient orb */}
+        <Box
+          position="absolute"
+          top="30%"
           left="50%"
           transform="translate(-50%, -50%)"
-          w="400px"
-          h="400px"
+          w="500px"
+          h="500px"
           borderRadius="full"
-          bg="radial-gradient(circle, rgba(99,140,255,0.15) 0%, transparent 70%)"
-          filter="blur(60px)"
+          bg="conic-gradient(from 0deg, rgba(99,140,255,0.12), transparent, rgba(99,140,255,0.08), transparent)"
+          animation={`${rotateOrb} 20s linear infinite`}
+          filter="blur(40px)"
+          pointerEvents="none"
+        />
+
+        {/* Breathing glow */}
+        <Box
+          position="absolute"
+          top="40%"
+          left="45%"
+          w="300px"
+          h="300px"
+          borderRadius="full"
+          animation={`${breathe} 6s ease-in-out infinite`}
           pointerEvents="none"
         />
 
@@ -262,74 +347,95 @@ const SignIn: React.FC = () => {
           px={{ base: 8, md: 14, xl: 20 }}
           py={{ base: 8, lg: 10 }}
         >
-            <Flex align="center" justify="flex-start" mb={{ base: 6, lg: 10 }}>
-              <ChakraImage 
-                src="/logo.png" 
-                h={{ base: "44px", lg: "52px" }} 
-                objectFit="contain" 
-              />
-            </Flex>
+          <Flex align="center" justify="flex-start" mb={{ base: 6, lg: 10 }}>
+            <ChakraImage 
+              src="/logo.png" 
+              h={{ base: "44px", lg: "56px" }} 
+              objectFit="contain"
+              filter="drop-shadow(0 4px 12px rgba(0,0,0,0.3))"
+            />
+          </Flex>
 
           {/* Headline */}
           <Box animation={`${fadeUp} 0.7s 0.1s both`}>
             <Text
-              fontSize={{ base: '36px', md: '52px', xl: '60px' }}
+              fontSize={{ base: '34px', md: '50px', xl: '58px' }}
               fontWeight={300}
-              lineHeight={1.05}
+              lineHeight={1.08}
               color="white"
-              letterSpacing="-1px"
-              mb={4}
+              letterSpacing="-1.5px"
+              mb={5}
             >
-              Your Professional
+              Customer Response
               <br />
-              Identity,{' '}
+              Dashboard{' '}
               <Box
                 as="span"
-                bgGradient="linear(90deg, #8CB4FF, #BDD4FF, #8CB4FF)"
+                bgGradient="linear(90deg, #638CFF, #8CB4FF, #BDD4FF, #8CB4FF, #638CFF)"
                 bgClip="text"
-                backgroundSize="200% auto"
-                animation={`${shimmer} 4s linear infinite`}
+                backgroundSize="300% auto"
+                animation={`${shimmer} 5s linear infinite`}
               >
-                Digitised.
+                Portal
               </Box>
             </Text>
             <Text
-              fontSize={{ base: '14px', md: '15px' }}
+              fontSize={{ base: '14px', md: '15.5px' }}
               fontWeight={400}
-              color="white"
-              lineHeight={1.7}
-              maxW="420px"
+              color="whiteAlpha.800"
+              lineHeight={1.8}
+              maxW="460px"
             >
-              Access the EKEDP Customer Response Dashboard. Insights, feedback and performance tracking — all in one place.
+              Access real-time customer feedback, track performance metrics, 
+              and generate insights — all within a unified, secure platform.
             </Text>
           </Box>
 
           {/* Feature pills */}
           <HStack
             spacing={3}
-            mt={{ base: 4, lg: 7 }}
+            mt={{ base: 5, lg: 8 }}
             flexWrap="wrap"
             display={{ base: 'none', md: 'flex' }}
           >
             <FeaturePill
-              delay="0.3s"
-              icon={<CardIcon size={16} opacity={0.8} />}
+              delay="0.35s"
+              icon={<ChartIcon size={16} opacity={0.85} />}
               label="Real-time Analytics"
             />
             <FeaturePill
-              delay="0.45s"
-              icon={<QRIcon size={16} opacity={0.8} />}
+              delay="0.5s"
+              icon={<StarIcon size={15} opacity={0.85} />}
               label="Customer Insights"
             />
             <FeaturePill
-              delay="0.6s"
-              icon={
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" opacity={0.8}>
-                  <path d="M8 2L10 6L14 6.5L11 9.5L12 14L8 12L4 14L5 9.5L2 6.5L6 6L8 2Z" stroke="white" strokeWidth="1.2" strokeLinejoin="round" />
-                </svg>
-              }
-              label="Performance Tracking"
+              delay="0.65s"
+              icon={<ShieldIcon />}
+              label="Secure & Monitored"
             />
+          </HStack>
+
+          {/* Stats row */}
+          <HStack
+            spacing={8}
+            mt={{ base: 5, lg: 10 }}
+            display={{ base: 'none', lg: 'flex' }}
+            animation={`${fadeUp} 0.7s 0.8s both`}
+          >
+            {[
+              { value: '5,000+', label: 'Responses Tracked' },
+              { value: '12', label: 'Service Districts' },
+              { value: '99.9%', label: 'Uptime' },
+            ].map((stat, i) => (
+              <Box key={i}>
+                <Text fontSize="28px" fontWeight={700} color="white" letterSpacing="-0.5px">
+                  {stat.value}
+                </Text>
+                <Text fontSize="11px" fontWeight={500} color="whiteAlpha.600" letterSpacing="0.05em" textTransform="uppercase">
+                  {stat.label}
+                </Text>
+              </Box>
+            ))}
           </HStack>
         </Flex>
 
@@ -338,15 +444,15 @@ const SignIn: React.FC = () => {
           position="relative"
           zIndex={1}
           px={{ base: 8, md: 14, xl: 20 }}
-          pb={6}
+          pb={7}
           spacing={5}
           display={{ base: 'none', lg: 'flex' }}
         >
-          <Text fontSize="11px" color="whiteAlpha.800" letterSpacing="0.02em">
+          <Text fontSize="11px" color="whiteAlpha.600" letterSpacing="0.02em">
             © {new Date().getFullYear()} Eko Electricity Distribution PLC
           </Text>
-          <Box w="1px" h="12px" bg="whiteAlpha.400" />
-          <Text fontSize="11px" color="whiteAlpha.800" letterSpacing="0.02em">
+          <Box w="1px" h="12px" bg="whiteAlpha.300" />
+          <Text fontSize="11px" color="whiteAlpha.600" letterSpacing="0.02em">
             Powered by EKEDP Digital
           </Text>
         </HStack>
@@ -356,8 +462,8 @@ const SignIn: React.FC = () => {
       {/*  RIGHT — Login form                                            */}
       {/* ============================================================= */}
       <Flex
-        flex={{ base: 1, lg: 0.85 }}
-        bg="#FAFAF8"
+        flex={{ base: 1, lg: 0.8 }}
+        bg="#F8F9FC"
         align="center"
         justify="center"
         position="relative"
@@ -365,19 +471,39 @@ const SignIn: React.FC = () => {
         px={{ base: 6, md: 12, lg: 16 }}
         py={{ base: 8, lg: 0 }}
       >
-        {/* Mobile Background Option */}
+        {/* Subtle background gradient */}
+        <Box
+          position="absolute"
+          inset={0}
+          bgGradient="radial(ellipse at 70% 20%, rgba(99,140,255,0.04), transparent 60%)"
+          pointerEvents="none"
+        />
+        <Box
+          position="absolute"
+          inset={0}
+          bgGradient="radial(ellipse at 30% 80%, rgba(13,31,76,0.03), transparent 60%)"
+          pointerEvents="none"
+        />
+
+        {/* Mobile background */}
         <Box 
           position="absolute"
           inset={0}
           bgImage="url('/login-bg.png')"
           bgSize="cover"
           bgPosition="center"
-          opacity={0.05}
+          opacity={0.04}
           display={{ base: 'block', lg: 'none' }}
         />
 
-        <Box w="full" maxW="380px" animation={`${fadeUp} 0.5s 0.15s both`} position="relative" zIndex={1}>
-
+        <Box 
+          w="full" 
+          maxW="400px" 
+          animation={`${fadeUp} 0.5s 0.15s both`} 
+          position="relative" 
+          zIndex={1}
+        >
+          {/* Mobile logo */}
           <Flex align="center" justify="flex-start" mb={7} display={{ base: 'flex', lg: 'none' }}>
             <ChakraImage 
               src="/logo.png" 
@@ -386,116 +512,122 @@ const SignIn: React.FC = () => {
             />
           </Flex>
 
-          {/* Card-like badge */}
-          <HStack spacing={3} mb={7}>
-            <Flex
-              w="42px"
-              h="42px"
-              bg={NAVY}
-              borderRadius="12px"
-              align="center"
-              justify="center"
-              flexShrink={0}
-              boxShadow="0 4px 12px rgba(13, 31, 76, 0.15)"
-            >
-              <BusinessCardLogo size={20} />
-            </Flex>
-            <Box>
-              <Text fontSize="15px" fontWeight={800} color="#000" letterSpacing="-0.02em">
-                EKEDP Dashboard
-              </Text>
-              <Text fontSize="12px" color="gray.700" fontWeight={700} letterSpacing="0.04em">
-                Customer Response Insights
-              </Text>
-            </Box>
+          {/* Greeting / time badge */}
+          <HStack spacing={2} mb={5} animation={`${fadeUp} 0.5s 0.2s both`}>
+            <Box
+              w="8px"
+              h="8px"
+              borderRadius="full"
+              bg={ACCENT_BLUE}
+              animation={`${pulse} 2s ease-in-out infinite`}
+            />
+            <Text fontSize="12px" fontWeight={600} color="gray.500" letterSpacing="0.06em" textTransform="uppercase">
+              {greeting} · {time.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+            </Text>
           </HStack>
 
           {/* Heading */}
           <Text
             as="h1"
-            fontSize={{ base: '38px', md: '46px' }}
-            fontWeight={300}
-            lineHeight={1.05}
+            fontSize={{ base: '36px', md: '44px' }}
+            fontWeight={700}
+            lineHeight={1.1}
             color="#0A0A0A"
             mb={2}
-            letterSpacing="-0.5px"
+            letterSpacing="-0.8px"
+            animation={`${fadeUp} 0.5s 0.25s both`}
           >
             Welcome back.
           </Text>
           <Text
-            fontSize="14px"
+            fontSize="15px"
             fontWeight={400}
-            color="black"
-            lineHeight={1.4}
+            color="gray.500"
+            lineHeight={1.7}
             mb={8}
+            animation={`${fadeUp} 0.5s 0.3s both`}
           >
-            Sign in with your EKEDP Microsoft account to verify your identity and access the system.
+            Sign in with your EKEDP Microsoft account to access the Customer Response Dashboard.
           </Text>
 
-          {/* Divider */}
-          <HStack spacing={4} mb={6} w="full">
-            <Divider borderColor="gray.300" />
-            <Text
-              fontSize="11px"
-              color="black"
-              fontWeight={800}
-              letterSpacing="0.05em"
-              textTransform="uppercase"
-              whiteSpace="nowrap"
-            >
-              External Verification
-            </Text>
-            <Divider borderColor="gray.300" />
-          </HStack>
-
-          {/* SSO Button */}
-          <VStack spacing={3} w="full">
-            <Button
-              w="full"
-              h="54px"
-              bg={NAVY}
-              color="white"
-              borderRadius="12px"
-              fontSize="14px"
-              fontWeight={500}
-              letterSpacing="0.02em"
-              leftIcon={<MicrosoftIcon />}
-              _hover={{
-                bg: NAVY_LIGHT,
-                transform: 'translateY(-2px)',
-                boxShadow: '0 8px 25px rgba(13,31,76,0.25)',
-              }}
-              _active={{ transform: 'translateY(0)' }}
-              isLoading={signingIn}
-              loadingText="Authenticating…"
-              onClick={handleLogin}
-              transition="all 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
-            >
-              Verify Your Identity
-            </Button>
-
-            {/* Security note */}
-            <HStack spacing={2} mt={2}>
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path
-                  d="M6 1L2 3V5.5C2 8.15 3.71 10.59 6 11.25C8.29 10.59 10 8.15 10 5.5V3L6 1Z"
-                  stroke="#4A5568"
-                  strokeWidth="1"
-                  strokeLinejoin="round"
-                />
-                <path d="M4.5 6L5.5 7L7.5 5" stroke="#4A5568" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <Text fontSize="11px" color="gray.900" fontWeight={700}>
-                Secured by Microsoft Entra ID
+          {/* Glassmorphism card */}
+          <Box
+            bg="white"
+            borderRadius="20px"
+            p={8}
+            border="1px solid"
+            borderColor="gray.100"
+            boxShadow="0 4px 32px rgba(13, 31, 76, 0.06), 0 1px 4px rgba(0,0,0,0.04)"
+            animation={`${fadeUp} 0.5s 0.35s both`}
+          >
+            {/* Divider label */}
+            <HStack spacing={4} mb={6} w="full">
+              <Divider borderColor="gray.200" />
+              <Text
+                fontSize="10px"
+                color="gray.400"
+                fontWeight={700}
+                letterSpacing="0.1em"
+                textTransform="uppercase"
+                whiteSpace="nowrap"
+              >
+                Single Sign-On
               </Text>
+              <Divider borderColor="gray.200" />
             </HStack>
-          </VStack>
+
+            {/* SSO Button */}
+            <VStack spacing={4} w="full">
+              <Button
+                w="full"
+                h="56px"
+                bg={NAVY}
+                color="white"
+                borderRadius="14px"
+                fontSize="14.5px"
+                fontWeight={600}
+                letterSpacing="0.02em"
+                leftIcon={<MicrosoftIcon />}
+                _hover={{
+                  bg: NAVY_LIGHT,
+                  transform: 'translateY(-3px)',
+                  boxShadow: '0 12px 32px rgba(13,31,76,0.3)',
+                }}
+                _active={{ 
+                  transform: 'translateY(-1px)',
+                  boxShadow: '0 6px 20px rgba(13,31,76,0.2)',
+                }}
+                isLoading={signingIn}
+                loadingText="Authenticating…"
+                onClick={handleLogin}
+                transition="all 0.25s cubic-bezier(0.16, 1, 0.3, 1)"
+              >
+                Sign in with Microsoft
+              </Button>
+
+              {/* Security note */}
+              <HStack spacing={2} mt={1}>
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                  <path
+                    d="M6.5 1L2 3.5V6.5C2 9.5 3.85 12.2 6.5 13C9.15 12.2 11 9.5 11 6.5V3.5L6.5 1Z"
+                    stroke="#9CA3AF"
+                    strokeWidth="1"
+                    strokeLinejoin="round"
+                  />
+                  <path d="M4.8 6.8L5.8 7.8L8 5.6" stroke="#9CA3AF" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <Text fontSize="11.5px" color="gray.400" fontWeight={500}>
+                  Secured by Microsoft Entra ID
+                </Text>
+              </HStack>
+            </VStack>
+          </Box>
 
           {/* Footer */}
-          <Box mt={7} pt={5} borderTop="1px solid" borderColor="gray.100">
+          <Box mt={8} pt={5} borderTop="1px solid" borderColor="gray.100" animation={`${fadeUp} 0.5s 0.45s both`}>
             <Text
               fontSize="11px"
-              color="gray.900"
+              color="gray.400"
               lineHeight={1.8}
               textAlign="center"
               letterSpacing="0.01em"

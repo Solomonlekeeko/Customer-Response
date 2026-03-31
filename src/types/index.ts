@@ -1,5 +1,6 @@
 export interface FeedbackEntry {
   id: string;
+  spId?: number;
   fb: string;
   stars: number;
   comment: string;

@@ -68,7 +68,7 @@ const TicketDetailModal: React.FC<TicketDetailModalProps> = ({ isOpen, onClose, 
     setLoading(true);
     setDetails(null);
     try {
-      const isEmail = ticketId.includes('E');
+      const isEmail = ticketId.startsWith('E-');
       const listName = isEmail ? "Email Helpdesk" : "Issue tracker";
       const itemId = isEmail ? ticketId.replace('E-', '') : ticketId.replace(/[^0-9]/g, '');
       
@@ -94,8 +94,9 @@ const TicketDetailModal: React.FC<TicketDetailModalProps> = ({ isOpen, onClose, 
   };
 
   const getSharePointUrl = () => {
-    if (ticketId.includes('E')) {
-      return `https://ekedp.sharepoint.com/sites/CustomerServiceDesk/Lists/Email%20Helpdesk/DispForm.aspx?ID=${ticketId.replace('E-', '')}`;
+    if (ticketId.startsWith('E-')) {
+      const num = ticketId.replace('E-', '');
+      return `https://ekedp.sharepoint.com/sites/CustomerServiceDesk/Lists/Email%20Helpdesk/DispForm.aspx?ID=${num}`;
     }
     const num = ticketId.replace(/[^0-9]/g, '');
     return `https://ekedp.sharepoint.com/sites/CustomerServiceDesk/Lists/Issue%20tracker/DispForm.aspx?ID=${num}`;
@@ -110,7 +111,7 @@ const TicketDetailModal: React.FC<TicketDetailModalProps> = ({ isOpen, onClose, 
             <VStack align="start" spacing={1}>
               <HStack>
                 <Badge colorScheme="navy" fontSize="11px" px={2} py={0.5} borderRadius="md" variant="solid">
-                  {ticketId.includes('E') ? "EMAIL HELPDESK" : "ISSUE TRACKER"}
+                  {ticketId.startsWith('E-') ? "EMAIL HELPDESK" : "ISSUE TRACKER"}
                 </Badge>
                 <Text fontSize="12px" color="brand.ink3" fontWeight="500">
                   Ref: {ticketId}

@@ -29,8 +29,8 @@ export const getSentimentBg = (sentiment: Sentiment) => {
 
 export const getSharePointUrl = (id: string) => {
   if (id.startsWith('E-')) {
-    const SP_REVIEWS = "https://ekedp.sharepoint.com/sites/CustomerServiceDesk/Lists/Customers%20Response/AllItems.aspx";
-    return `${SP_REVIEWS}?FilterField1=Title&FilterValue1=${encodeURIComponent(id)}&FilterType1=Text`;
+    const num = id.replace('E-', '');
+    return `https://ekedp.sharepoint.com/sites/CustomerServiceDesk/Lists/Email%20Helpdesk/DispForm.aspx?ID=${num}`;
   }
   const num = id.replace(/[^0-9]/g, '');
   return `https://ekedp.sharepoint.com/sites/CustomerServiceDesk/Lists/Issue%20tracker/DispForm.aspx?ID=${num}`;

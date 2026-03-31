@@ -10,19 +10,14 @@ import { loginRequest, apiTokenRequest } from "./MsalConfig";
 import type { User, AuthContextType } from "../types/auth";
 
 
-const resolveRole = (account: AccountInfo): "User" | "Supervisor" => {
-  const claims = account.idTokenClaims as IdTokenClaims & { roles?: string[] };
-  const roles = claims?.roles ?? [];
+import { fetchUserRole } from "./SharePointService";
 
-  if (roles.includes("Supervisor")) return "Supervisor";
-  return "User";
-};
-
-const mapAccountToUser = (account: AccountInfo): User => ({
+const mapAccountToUser = (account: AccountInfo, role: string, isAuthorized: boolean): User => ({
   id: account.localAccountId,
   name: account.name ?? "Unknown User",
-  email: account.username, // UPN / email
-  role: resolveRole(account),
+  email: account.username,
+  role: role,
+  isAuthorized: isAuthorized,
 });
 
 /* ------------------------------------------------------------------ */
@@ -37,13 +32,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const { instance, accounts, inProgress } = useMsal();
   const isAuthenticated = useIsAuthenticated();
   const account = useAccount(accounts[0] || undefined);
-  const isLoading = inProgress !== InteractionStatus.None;
+  const [role, setRole] = React.useState<string>("Basic user");
+  const [isAuthorized, setIsAuthorized] = React.useState<boolean>(false);
+  const [isRoleLoading, setIsRoleLoading] = React.useState<boolean>(false);
+
+  const isLoading = inProgress !== InteractionStatus.None || isRoleLoading;
+
+  React.useEffect(() => {
+    const checkRole = async () => {
+      if (isAuthenticated && account) {
+        setIsRoleLoading(true);
+        try {
+          const roleInfo = await fetchUserRole(instance, account);
+          if (roleInfo) {
+            setRole(roleInfo.Role);
+            setIsAuthorized(true);
+            localStorage.setItem('user_role', roleInfo.Role);
+          } else {
+            setIsAuthorized(false);
+            localStorage.removeItem('user_role');
+          }
+        } catch (error) {
+          console.error("Error checking role:", error);
+          setIsAuthorized(false);
+        } finally {
+          setIsRoleLoading(false);
+        }
+      }
+    };
+    checkRole();
+  }, [isAuthenticated, account, instance]);
 
   /* ---- derived user ---- */
   const user: User | null = useMemo(() => {
     if (!isAuthenticated || !account) return null;
-    return mapAccountToUser(account);
-  }, [isAuthenticated, account]);
+    return mapAccountToUser(account, role, isAuthorized);
+  }, [isAuthenticated, account, role, isAuthorized]);
 
   /* ---- login ---- */
   const login = useCallback(async () => {
@@ -58,6 +82,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   /* ---- logout ---- */
   const logout = useCallback(async () => {
     try {
+      localStorage.removeItem('user_role');
       await instance.logoutRedirect({ postLogoutRedirectUri: "/login" });
     } catch (error) {
       console.error("Logout failed:", error);
@@ -84,8 +109,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   /* ---- context value ---- */
   const value = useMemo<AuthContextType>(
-    () => ({ user, isAuthenticated, isLoading, login, logout, getAccessToken }),
-    [user, isAuthenticated, isLoading, login, logout, getAccessToken]
+    () => ({ user, isAuthenticated, isAuthorized, isLoading, login, logout, getAccessToken }),
+    [user, isAuthenticated, isAuthorized, isLoading, login, logout, getAccessToken]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -43,7 +43,7 @@ export const loginRequest = {
     "openid", 
     "profile", 
     "email",
-    "https://ekedp.sharepoint.com/Sites.Read.All", 
+    "https://ekedp.sharepoint.com/Sites.ReadWrite.All",
     "https://ekedp.sharepoint.com/AllSites.Read"
   ],
 };
@@ -53,7 +53,7 @@ export const loginRequest = {
  * Replace "ekedp" with your SharePoint tenant prefix if different.
  */
 export const sharepointRequest = {
-  scopes: ["https://ekedp.sharepoint.com/Sites.Read.All", "https://ekedp.sharepoint.com/AllSites.Read"],
+  scopes: ["https://ekedp.sharepoint.com/Sites.ReadWrite.All", "https://ekedp.sharepoint.com/AllSites.Read"],
 };
 
 /**
